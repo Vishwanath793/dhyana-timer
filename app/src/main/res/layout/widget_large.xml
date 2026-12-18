@@ -112,6 +112,24 @@
                 <TextView android:id="@+id/w_p4" style="@style/WidgetPreset" android:text="20 min" />
                 <TextView android:id="@+id/w_p5" style="@style/WidgetPreset" android:text="30 min" />
             </LinearLayout>
+
+            <!-- more quick times (only if you have more than five) -->
+            <LinearLayout
+                android:id="@+id/w_prow2"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginStart="-3dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginEnd="-3dp"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView android:id="@+id/w_p6" style="@style/WidgetPreset" android:text="45 min" />
+                <TextView android:id="@+id/w_p7" style="@style/WidgetPreset" android:text="60 min" />
+                <TextView android:id="@+id/w_p8" style="@style/WidgetPreset" android:text="90 min" />
+                <TextView android:id="@+id/w_p9" style="@style/WidgetPreset" android:text="120 min" />
+                <TextView android:id="@+id/w_p10" style="@style/WidgetPreset" android:text="180 min" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Running -->
@@ -143,6 +161,45 @@
                     android:autoSizeMaxTextSize="110sp"
                     android:visibility="gone" />
             </FrameLayout>
+
+            <TextView
+                android:id="@+id/w_extra"
+                style="@style/WidgetText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:textColor="#A39C91"
+                android:textSize="13sp" />
+
+            <!-- the other timers that are running -->
+            <LinearLayout
+                android:id="@+id/w_others"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:orientation="vertical">
+
+                <LinearLayout android:id="@+id/w_r1" style="@style/WidgetRow">
+                    <TextView android:id="@+id/w_r1_l" style="@style/WidgetRowLabel" />
+                    <Chronometer android:id="@+id/w_r1_c" style="@style/WidgetRowTime" />
+                    <TextView android:id="@+id/w_r1_p" style="@style/WidgetRowTime" android:visibility="gone" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/w_r2" style="@style/WidgetRow">
+                    <TextView android:id="@+id/w_r2_l" style="@style/WidgetRowLabel" />
+                    <Chronometer android:id="@+id/w_r2_c" style="@style/WidgetRowTime" />
+                    <TextView android:id="@+id/w_r2_p" style="@style/WidgetRowTime" android:visibility="gone" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/w_r3" style="@style/WidgetRow">
+                    <TextView android:id="@+id/w_r3_l" style="@style/WidgetRowLabel" />
+                    <Chronometer android:id="@+id/w_r3_c" style="@style/WidgetRowTime" />
+                    <TextView android:id="@+id/w_r3_p" style="@style/WidgetRowTime" android:visibility="gone" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/w_r4" style="@style/WidgetRow">
+                    <TextView android:id="@+id/w_r4_l" style="@style/WidgetRowLabel" />
+                    <Chronometer android:id="@+id/w_r4_c" style="@style/WidgetRowTime" />
+                    <TextView android:id="@+id/w_r4_p" style="@style/WidgetRowTime" android:visibility="gone" />
+                </LinearLayout>
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"

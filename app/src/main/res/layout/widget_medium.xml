@@ -128,28 +128,44 @@
             android:orientation="horizontal"
             android:visibility="gone">
 
-            <FrameLayout
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="1">
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-                <Chronometer
-                    android:id="@+id/w_chrono"
-                    style="@style/WidgetBig"
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:autoSizeMaxTextSize="64sp"
-                    android:gravity="center_vertical|start" />
+                    android:layout_height="0dp"
+                    android:layout_weight="1">
+
+                    <Chronometer
+                        android:id="@+id/w_chrono"
+                        style="@style/WidgetBig"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:autoSizeMaxTextSize="64sp"
+                        android:gravity="center_vertical|start" />
+
+                    <TextView
+                        android:id="@+id/w_paused"
+                        style="@style/WidgetBig"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:autoSizeMaxTextSize="64sp"
+                        android:gravity="center_vertical|start"
+                        android:visibility="gone" />
+                </FrameLayout>
 
                 <TextView
-                    android:id="@+id/w_paused"
-                    style="@style/WidgetBig"
+                    android:id="@+id/w_extra"
+                    style="@style/WidgetText"
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:autoSizeMaxTextSize="64sp"
-                    android:gravity="center_vertical|start"
-                    android:visibility="gone" />
-            </FrameLayout>
+                    android:layout_height="wrap_content"
+                    android:gravity="start"
+                    android:textColor="#A39C91"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/w_pause"

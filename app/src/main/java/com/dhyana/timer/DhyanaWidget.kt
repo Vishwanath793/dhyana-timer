@@ -74,7 +74,18 @@ class DhyanaWidget : AppWidgetProvider() {
         private const val OP_UP = 100
         private val STEPS = (1..10) + (15..60 step 5) + (75..180 step 15)
 
-        private val PRESET_IDS = intArrayOf(R.id.w_p1, R.id.w_p2, R.id.w_p3, R.id.w_p4, R.id.w_p5)
+        private val PRESET_IDS = intArrayOf(
+            R.id.w_p1, R.id.w_p2, R.id.w_p3, R.id.w_p4, R.id.w_p5,
+            R.id.w_p6, R.id.w_p7, R.id.w_p8, R.id.w_p9, R.id.w_p10,
+        )
+
+        /** Rows for the other running timers on the large widget: row, label, countdown, paused text. */
+        private val ROWS = arrayOf(
+            intArrayOf(R.id.w_r1, R.id.w_r1_l, R.id.w_r1_c, R.id.w_r1_p),
+            intArrayOf(R.id.w_r2, R.id.w_r2_l, R.id.w_r2_c, R.id.w_r2_p),
+            intArrayOf(R.id.w_r3, R.id.w_r3_l, R.id.w_r3_c, R.id.w_r3_p),
+            intArrayOf(R.id.w_r4, R.id.w_r4_l, R.id.w_r4_c, R.id.w_r4_p),
+        )
 
         /** New session length after a − / + tap. [op] is a fine step (±1, ±5) or [OP_DOWN] / [OP_UP]. */
         private fun adjust(m: Int, op: Int): Int = when (op) {
@@ -179,7 +190,10 @@ class DhyanaWidget : AppWidgetProvider() {
                 main(R.id.w_begin)
                 v.setOnClickPendingIntent(R.id.w_begin, startPi(ctx, null))
 
-                val presets = st.presets.ifEmpty { DEFAULT_PRESETS }.take(PRESET_IDS.size)
+                // the large widget shows two rows of quick times, the others one
+                val all = st.presets.ifEmpty { DEFAULT_PRESETS }
+                val presets = all.take(if (size == Size.LARGE) PRESET_IDS.size else 5)
+                v.setViewVisibility(R.id.w_prow2, if (size == Size.LARGE && all.size > 5) View.VISIBLE else View.GONE)
                 PRESET_IDS.forEachIndexed { i, id ->
                     val m = presets.getOrNull(i)
                     if (m == null) {
@@ -219,6 +233,46 @@ class DhyanaWidget : AppWidgetProvider() {
                 v.setTextColor(R.id.w_chrono, c.text)
                 v.setTextViewText(R.id.w_pause, "Pause")
                 v.setOnClickPendingIntent(R.id.w_pause, TimerEngine.controlPi(ctx, TimerEngine.ACTION_PAUSE, t, 0))
+            }
+            // next focus note (if any) and how many more timers run
+            val note = t.nextNote(now)
+            v.setTextColor(R.id.w_extra, c.muted)
+            v.setTextViewText(
+                R.id.w_extra,
+                when {
+                    t.status == TimerState.PAUSED -> "Paused · ${t.minutes} min timer"
+                    note != null -> "Next focus note at ${clockTime(t.startAt + note)}"
+                    else -> "${t.minutes} min timer"
+                },
+            )
+
+            // the other running timers, each with its own live countdown
+            val others = active.filter { it.id != t.id }.sortedBy { it.remaining(now) }.take(ROWS.size)
+            ROWS.forEachIndexed { i, ids ->
+                val o = others.getOrNull(i)
+                if (o == null) {
+                    v.setViewVisibility(ids[0], View.GONE)
+                    return@forEachIndexed
+                }
+                v.setViewVisibility(ids[0], View.VISIBLE)
+                v.setInt(ids[0], "setBackgroundResource", pill)
+                v.setOnClickPendingIntent(ids[0], Notifier.openAppPi(ctx))
+                v.setTextColor(ids[1], c.text)
+                v.setTextColor(ids[2], c.accent)
+                v.setTextColor(ids[3], c.muted)
+                v.setTextViewText(ids[1], "${o.minutes} min")
+                if (o.status == TimerState.PAUSED) {
+                    v.setViewVisibility(ids[2], View.GONE)
+                    v.setViewVisibility(ids[3], View.VISIBLE)
+                    v.setTextViewText(ids[3], "Paused · ${formatClock(o.remaining(now))}")
+                } else {
+                    val prep = o.lastFired < 0 && now < o.startAt
+                    val target = if (prep) o.startAt else o.endAt
+                    v.setViewVisibility(ids[3], View.GONE)
+                    v.setViewVisibility(ids[2], View.VISIBLE)
+                    v.setChronometer(ids[2], SystemClock.elapsedRealtime() + (target - now), null, true)
+                    v.setChronometerCountDown(ids[2], true)
+                }
             }
             main(R.id.w_pause)
             soft(R.id.w_end)
