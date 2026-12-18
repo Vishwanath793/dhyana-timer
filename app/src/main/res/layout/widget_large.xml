@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4x3 and bigger: big time, fine − / + buttons, Begin, quick times; big countdown while sitting. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ImageView
+        android:id="@+id/w_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_bg"
+        android:tint="#0F0F12" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:id="@+id/w_header"
+            android:layout_width="match_parent"
+            android:layout_height="26dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/w_lotus"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_stat"
+                android:tint="#E8B86D" />
+
+            <TextView
+                android:id="@+id/w_title"
+                style="@style/WidgetText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="ಧ್ಯಾನ"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/w_info"
+                style="@style/WidgetText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:gravity="end"
+                android:text="Tap a time to begin"
+                android:textColor="#A39C91"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Idle -->
+        <LinearLayout
+            android:id="@+id/w_idle"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/w_time"
+                style="@style/WidgetBig"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:autoSizeMaxTextSize="96sp"
+                android:contentDescription="Change the time in the app"
+                android:text="20 min" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginStart="-3dp"
+                android:layout_marginEnd="-3dp"
+                android:orientation="horizontal">
+
+                <TextView android:id="@+id/w_minus5" style="@style/WidgetPreset" android:contentDescription="5 minutes less" android:text="−5" />
+                <TextView android:id="@+id/w_minus1" style="@style/WidgetPreset" android:contentDescription="1 minute less" android:text="−1" />
+                <TextView android:id="@+id/w_plus1" style="@style/WidgetPreset" android:contentDescription="1 minute more" android:text="+1" />
+                <TextView android:id="@+id/w_plus5" style="@style/WidgetPreset" android:contentDescription="5 minutes more" android:text="+5" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/w_begin"
+                style="@style/WidgetMain"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginTop="10dp"
+                android:text="Begin"
+                android:textSize="17sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginStart="-3dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginEnd="-3dp"
+                android:orientation="horizontal">
+
+                <TextView android:id="@+id/w_p1" style="@style/WidgetPreset" android:text="5 min" />
+                <TextView android:id="@+id/w_p2" style="@style/WidgetPreset" android:text="10 min" />
+                <TextView android:id="@+id/w_p3" style="@style/WidgetPreset" android:text="15 min" />
+                <TextView android:id="@+id/w_p4" style="@style/WidgetPreset" android:text="20 min" />
+                <TextView android:id="@+id/w_p5" style="@style/WidgetPreset" android:text="30 min" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Running -->
+        <LinearLayout
+            android:id="@+id/w_running"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <Chronometer
+                    android:id="@+id/w_chrono"
+                    style="@style/WidgetBig"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:autoSizeMaxTextSize="110sp" />
+
+                <TextView
+                    android:id="@+id/w_paused"
+                    style="@style/WidgetBig"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:autoSizeMaxTextSize="110sp"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/w_pause"
+                    style="@style/WidgetMain"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:text="Pause"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:id="@+id/w_end"
+                    style="@style/WidgetPill"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="End" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>
