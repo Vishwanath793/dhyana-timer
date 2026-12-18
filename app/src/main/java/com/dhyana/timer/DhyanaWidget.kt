@@ -1,4 +1,4 @@
-package com.dhyana.timer
+﻿package com.dhyana.timer
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -8,6 +8,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.RectF
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
@@ -21,7 +25,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Home-screen widget: "beep and go". Set a time with − / + (or tap a quick time) and the session
+ * Home-screen widget: "beep and go". Set a time with âˆ’ / + (or tap a quick time) and the session
  * starts at once, with the bell and voice set in the app. While a session runs it shows the
  * countdown with Pause and End.
  *
@@ -40,7 +44,7 @@ class DhyanaWidget : AppWidgetProvider() {
         refresh(ctx)
 
     override fun onDisabled(ctx: Context) {
-        ctx.getSystemService(AlarmManager::class.java).cancel(midnightPi(ctx))
+        ctx.getSystemService(AlarmManager::class.java).apply { cancel(midnightPi(ctx)); cancel(redrawPi(ctx)) }
     }
 
     override fun onReceive(ctx: Context, intent: Intent) {
@@ -69,7 +73,7 @@ class DhyanaWidget : AppWidgetProvider() {
         private const val EXTRA_MINUTES = "min"
         private const val EXTRA_OP = "op"
 
-        // − / + on the small and medium widget move along these steps
+        // âˆ’ / + on the small and medium widget move along these steps
         private const val OP_DOWN = -100
         private const val OP_UP = 100
         private val STEPS = (1..10) + (15..60 step 5) + (75..180 step 15)
@@ -79,15 +83,7 @@ class DhyanaWidget : AppWidgetProvider() {
             R.id.w_p6, R.id.w_p7, R.id.w_p8, R.id.w_p9, R.id.w_p10,
         )
 
-        /** Rows for the other running timers on the large widget: row, label, countdown, paused text. */
-        private val ROWS = arrayOf(
-            intArrayOf(R.id.w_r1, R.id.w_r1_l, R.id.w_r1_c, R.id.w_r1_p),
-            intArrayOf(R.id.w_r2, R.id.w_r2_l, R.id.w_r2_c, R.id.w_r2_p),
-            intArrayOf(R.id.w_r3, R.id.w_r3_l, R.id.w_r3_c, R.id.w_r3_p),
-            intArrayOf(R.id.w_r4, R.id.w_r4_l, R.id.w_r4_c, R.id.w_r4_p),
-        )
-
-        /** New session length after a − / + tap. [op] is a fine step (±1, ±5) or [OP_DOWN] / [OP_UP]. */
+        /** New session length after a âˆ’ / + tap. [op] is a fine step (Â±1, Â±5) or [OP_DOWN] / [OP_UP]. */
         private fun adjust(m: Int, op: Int): Int = when (op) {
             OP_UP -> STEPS.firstOrNull { it > m } ?: 180
             OP_DOWN -> STEPS.lastOrNull { it < m } ?: 1
@@ -127,9 +123,10 @@ class DhyanaWidget : AppWidgetProvider() {
                 ids.forEach { id -> mgr.updateAppWidget(id, build(ctx, sizeFor(mgr.getAppWidgetOptions(id)))) }
             }
             scheduleMidnight(ctx)
+            scheduleRedraw(ctx)
         }
 
-        /** Android 8–11: pick the layout from the widget's portrait size. */
+        /** Android 8â€“11: pick the layout from the widget's portrait size. */
         private fun sizeFor(o: Bundle): Size {
             val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
             val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 140)
@@ -166,13 +163,12 @@ class DhyanaWidget : AppWidgetProvider() {
 
             val now = System.currentTimeMillis()
             val active = TimerStore.load(ctx).filter { it.active }
-            val t = active.minByOrNull { it.remaining(now) }
 
-            if (t == null) {
+            if (active.isEmpty()) {
                 v.setViewVisibility(R.id.w_idle, View.VISIBLE)
                 v.setViewVisibility(R.id.w_running, View.GONE)
-                v.setTextViewText(R.id.w_title, "ಧ್ಯಾನ")
-                v.setTextViewText(R.id.w_info, if (size == Size.SMALL) "ಧ್ಯಾನ" else statsLine(ctx))
+                v.setTextViewText(R.id.w_title, "à²§à³à²¯à²¾à²¨")
+                v.setTextViewText(R.id.w_info, if (size == Size.SMALL) "à²§à³à²¯à²¾à²¨" else statsLine(ctx))
 
                 // the chosen time; tap it to set an exact time in the app
                 v.setTextViewText(R.id.w_time, minutesText(st.durationMin))
@@ -210,76 +206,125 @@ class DhyanaWidget : AppWidgetProvider() {
 
             v.setViewVisibility(R.id.w_idle, View.GONE)
             v.setViewVisibility(R.id.w_running, View.VISIBLE)
-            v.setTextViewText(R.id.w_title, "ಧ್ಯಾನ · ${t.minutes} min")
-            val more = if (active.size > 1) " · +${active.size - 1}" else ""
-            val preparing = t.status == TimerState.RUNNING && t.lastFired < 0 && now < t.startAt
+            v.setTextViewText(R.id.w_title, "ಧ್ಯಾನ")
+            val sorted = active.sortedBy { it.remaining(now) }
+            val maxTiles = when (size) { Size.SMALL -> 2; Size.MEDIUM -> 4; Size.LARGE -> 6 }
+            val shown = sorted.take(maxTiles)
+            val hidden = sorted.size - shown.size
+            val single = sorted.size == 1
+            val big = if (single) 360 else 180
 
-            if (t.status == TimerState.PAUSED) {
-                v.setTextViewText(R.id.w_info, "Paused$more")
-                v.setViewVisibility(R.id.w_chrono, View.GONE)
-                v.setViewVisibility(R.id.w_paused, View.VISIBLE)
-                v.setTextViewText(R.id.w_paused, formatClock(t.remaining(now)))
-                v.setTextColor(R.id.w_paused, c.muted)
-                v.setTextViewText(R.id.w_pause, "Resume")
-                v.setOnClickPendingIntent(R.id.w_pause, TimerEngine.controlPi(ctx, TimerEngine.ACTION_RESUME, t, 1))
-            } else {
-                // count down to the start of the session while getting ready, then to the bell
-                val target = if (preparing) t.startAt else t.endAt
-                v.setTextViewText(R.id.w_info, (if (preparing) "Get ready" else "Bell at ${clockTime(t.endAt)}") + more)
-                v.setViewVisibility(R.id.w_paused, View.GONE)
-                v.setViewVisibility(R.id.w_chrono, View.VISIBLE)
-                v.setChronometer(R.id.w_chrono, SystemClock.elapsedRealtime() + (target - now), null, true)
-                v.setChronometerCountDown(R.id.w_chrono, true)
-                v.setTextColor(R.id.w_chrono, c.text)
-                v.setTextViewText(R.id.w_pause, "Pause")
-                v.setOnClickPendingIntent(R.id.w_pause, TimerEngine.controlPi(ctx, TimerEngine.ACTION_PAUSE, t, 0))
+            // rings: a single timer fills the space; several share it (three to a row on the large widget)
+            v.removeAllViews(R.id.w_rings)
+            if (size == Size.LARGE) v.removeAllViews(R.id.w_rings2)
+            val perRow = if (size == Size.LARGE) 3 else maxTiles
+            shown.forEachIndexed { i, o ->
+                val tile = ringTile(ctx, o, now, c, big, single)
+                val row = if (size == Size.LARGE && i >= perRow) R.id.w_rings2 else R.id.w_rings
+                v.addView(row, tile)
             }
-            // next focus note (if any) and how many more timers run
-            val note = t.nextNote(now)
+            if (size == Size.LARGE) v.setViewVisibility(R.id.w_rings2, if (shown.size > perRow) View.VISIBLE else View.GONE)
+
+            val first = shown.first()
+            val preparing = first.status == TimerState.RUNNING && first.lastFired < 0 && now < first.startAt
+            val moreText = if (hidden > 0) " · +$hidden more" else ""
+            val summary = if (single) {
+                when {
+                    first.status == TimerState.PAUSED -> "Paused$moreText"
+                    preparing -> "Get ready$moreText"
+                    else -> "Bell at ${clockTime(first.endAt)}$moreText"
+                }
+            } else {
+                "${sorted.size} timers$moreText"
+            }
+            v.setTextViewText(R.id.w_info, summary)
+
+            // Pause / End act on the one timer; with several, a tap on a ring pauses or resumes that timer
+            v.setViewVisibility(R.id.w_buttons, if (single) View.VISIBLE else View.GONE)
+            if (single) {
+                if (first.status == TimerState.PAUSED) {
+                    v.setTextViewText(R.id.w_pause, "Resume")
+                    v.setOnClickPendingIntent(R.id.w_pause, TimerEngine.controlPi(ctx, TimerEngine.ACTION_RESUME, first, 1))
+                } else {
+                    v.setTextViewText(R.id.w_pause, "Pause")
+                    v.setOnClickPendingIntent(R.id.w_pause, TimerEngine.controlPi(ctx, TimerEngine.ACTION_PAUSE, first, 0))
+                }
+                main(R.id.w_pause)
+                soft(R.id.w_end)
+                v.setOnClickPendingIntent(R.id.w_end, TimerEngine.controlPi(ctx, TimerEngine.ACTION_STOP, first, 2))
+            }
+
+            // the line under the rings (large widget): what comes next
+            val note = if (single) first.nextNote(now) else null
             v.setTextColor(R.id.w_extra, c.muted)
             v.setTextViewText(
                 R.id.w_extra,
                 when {
-                    t.status == TimerState.PAUSED -> "Paused · ${t.minutes} min timer"
-                    note != null -> "Next focus note at ${clockTime(t.startAt + note)}"
-                    else -> "${t.minutes} min timer"
+                    !single -> "Tap a ring to pause or resume it"
+                    first.status == TimerState.PAUSED -> "${first.minutes} min timer paused"
+                    note != null -> "Next focus note at ${clockTime(first.startAt + note)}"
+                    else -> "${first.minutes} min timer"
                 },
             )
-
-            // the other running timers, each with its own live countdown
-            val others = active.filter { it.id != t.id }.sortedBy { it.remaining(now) }.take(ROWS.size)
-            ROWS.forEachIndexed { i, ids ->
-                val o = others.getOrNull(i)
-                if (o == null) {
-                    v.setViewVisibility(ids[0], View.GONE)
-                    return@forEachIndexed
-                }
-                v.setViewVisibility(ids[0], View.VISIBLE)
-                v.setInt(ids[0], "setBackgroundResource", pill)
-                v.setOnClickPendingIntent(ids[0], Notifier.openAppPi(ctx))
-                v.setTextColor(ids[1], c.text)
-                v.setTextColor(ids[2], c.accent)
-                v.setTextColor(ids[3], c.muted)
-                v.setTextViewText(ids[1], "${o.minutes} min")
-                if (o.status == TimerState.PAUSED) {
-                    v.setViewVisibility(ids[2], View.GONE)
-                    v.setViewVisibility(ids[3], View.VISIBLE)
-                    v.setTextViewText(ids[3], "Paused · ${formatClock(o.remaining(now))}")
-                } else {
-                    val prep = o.lastFired < 0 && now < o.startAt
-                    val target = if (prep) o.startAt else o.endAt
-                    v.setViewVisibility(ids[3], View.GONE)
-                    v.setViewVisibility(ids[2], View.VISIBLE)
-                    v.setChronometer(ids[2], SystemClock.elapsedRealtime() + (target - now), null, true)
-                    v.setChronometerCountDown(ids[2], true)
-                }
-            }
-            main(R.id.w_pause)
-            soft(R.id.w_end)
-            v.setOnClickPendingIntent(R.id.w_end, TimerEngine.controlPi(ctx, TimerEngine.ACTION_STOP, t, 2))
             return v
         }
 
+        /** One ring tile: progress ring, live countdown inside it and the timer length underneath. */
+        private fun ringTile(ctx: Context, t: TimerState, now: Long, c: Colors, px: Int, single: Boolean): RemoteViews {
+            val tile = RemoteViews(ctx.packageName, R.layout.widget_ring_tile)
+            val preparing = t.status == TimerState.RUNNING && t.lastFired < 0 && now < t.startAt
+            val frac = when {
+                preparing -> 1f
+                else -> t.remaining(now).toFloat() / t.totalMs.coerceAtLeast(1)
+            }
+            val marks = t.noteOffsets.map { it.toFloat() / t.totalMs.coerceAtLeast(1) }
+            tile.setImageViewBitmap(R.id.w_ring, ringBitmap(px, frac, marks, c, t.status == TimerState.PAUSED))
+            tile.setTextColor(R.id.w_t_label, c.muted)
+            tile.setTextColor(R.id.w_t_paused, c.muted)
+            tile.setTextColor(R.id.w_t_chrono, c.text)
+            tile.setTextViewText(R.id.w_t_label, if (preparing) "get ready" else if (t.status == TimerState.PAUSED) "paused" else "${t.minutes} min")
+            if (t.status == TimerState.PAUSED) {
+                tile.setViewVisibility(R.id.w_t_chrono, View.GONE)
+                tile.setViewVisibility(R.id.w_t_paused, View.VISIBLE)
+                tile.setTextViewText(R.id.w_t_paused, formatClock(t.remaining(now)))
+            } else {
+                val target = if (preparing) t.startAt else t.endAt
+                tile.setViewVisibility(R.id.w_t_paused, View.GONE)
+                tile.setViewVisibility(R.id.w_t_chrono, View.VISIBLE)
+                tile.setChronometer(R.id.w_t_chrono, SystemClock.elapsedRealtime() + (target - now), null, true)
+                tile.setChronometerCountDown(R.id.w_t_chrono, true)
+            }
+            tile.setOnClickPendingIntent(
+                R.id.w_tile,
+                when {
+                    single -> Notifier.openAppPi(ctx)
+                    t.status == TimerState.PAUSED -> TimerEngine.controlPi(ctx, TimerEngine.ACTION_RESUME, t, 1)
+                    else -> TimerEngine.controlPi(ctx, TimerEngine.ACTION_PAUSE, t, 0)
+                },
+            )
+            return tile
+        }
+
+        /** The ring empties clockwise from the top as time passes; dots mark the focus notes. */
+        private fun ringBitmap(px: Int, remaining: Float, marks: List<Float>, c: Colors, paused: Boolean): Bitmap {
+            val bmp = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
+            val cv = Canvas(bmp)
+            val w = px * 0.075f
+            val r = RectF(w * 1.5f, w * 1.5f, px - w * 1.5f, px - w * 1.5f)
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = w; strokeCap = Paint.Cap.ROUND }
+            p.color = (c.muted and 0x00FFFFFF) or 0x40000000
+            cv.drawArc(r, 0f, 360f, false, p)
+            p.color = if (paused) c.muted else c.accent
+            if (remaining > 0.002f) cv.drawArc(r, -90f, 360f * remaining.coerceIn(0f, 1f), false, p)
+            val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+            val rad = r.width() / 2
+            marks.forEach { f ->
+                val a = Math.toRadians(-90.0 + 360.0 * (1 - f))
+                dot.color = if (1 - f < remaining) (c.text and 0x00FFFFFF) or 0xE6000000.toInt() else (c.text and 0x00FFFFFF) or 0x59000000
+                cv.drawCircle(r.centerX() + rad * Math.cos(a).toFloat(), r.centerY() + rad * Math.sin(a).toFloat(), w * 0.42f, dot)
+            }
+            return bmp
+        }
         /** "20 min" with a smaller "min". */
         private fun minutesText(m: Int): CharSequence {
             val s = SpannableString("$m min")
@@ -291,9 +336,9 @@ class DhyanaWidget : AppWidgetProvider() {
             val s = Stats.load(ctx)
             val parts = buildList {
                 if (s.todayMin > 0) add("${s.todayMin} min today")
-                if (s.streak > 1) add("🔥 ${s.streak} days")
+                if (s.streak > 1) add("ðŸ”¥ ${s.streak} days")
             }
-            return if (parts.isEmpty()) "Set a time and sit" else parts.joinToString(" · ")
+            return if (parts.isEmpty()) "Set a time and sit" else parts.joinToString(" Â· ")
         }
 
         /** Starts a session of [minutes], or of the time set on the widget when null. */
@@ -323,6 +368,30 @@ class DhyanaWidget : AppWidgetProvider() {
             )
         }
 
+        /**
+         * The rings are pictures, so they are redrawn now and then while a timer runs: every 15 s for
+         * short timers, 30 s for longer ones. The alarm is non-waking (it never wakes a sleeping phone)
+         * and stops as soon as nothing is running. The countdown digits are drawn by the launcher.
+         */
+        private fun scheduleRedraw(ctx: Context) {
+            val am = ctx.getSystemService(AlarmManager::class.java)
+            val running = TimerStore.load(ctx).filter { it.status == TimerState.RUNNING }
+            val pi = redrawPi(ctx)
+            if (running.isEmpty()) { am.cancel(pi); return }
+            val every = if (running.any { it.minutes <= 10 }) 15_000L else 30_000L
+            am.set(AlarmManager.RTC, System.currentTimeMillis() + every, pi)
+        }
+
+        private fun redrawPi(ctx: Context): PendingIntent {
+            val ids = AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, DhyanaWidget::class.java))
+            return PendingIntent.getBroadcast(
+                ctx, 4998,
+                Intent(ctx, DhyanaWidget::class.java)
+                    .setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                    .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
         /** Non-waking: runs the next time the phone is awake after midnight, so it costs no battery. */
         private fun scheduleMidnight(ctx: Context) {
             val zone = ZoneId.systemDefault()
