@@ -1,4 +1,4 @@
-﻿package com.dhyana.timer
+package com.dhyana.timer
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -25,7 +25,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Home-screen widget: "beep and go". Set a time with âˆ’ / + (or tap a quick time) and the session
+ * Home-screen widget: "beep and go". Set a time with − / + (or tap a quick time) and the session
  * starts at once, with the bell and voice set in the app. While a session runs it shows the
  * countdown with Pause and End.
  *
@@ -73,7 +73,7 @@ class DhyanaWidget : AppWidgetProvider() {
         private const val EXTRA_MINUTES = "min"
         private const val EXTRA_OP = "op"
 
-        // âˆ’ / + on the small and medium widget move along these steps
+        // − / + on the small and medium widget move along these steps
         private const val OP_DOWN = -100
         private const val OP_UP = 100
         private val STEPS = (1..10) + (15..60 step 5) + (75..180 step 15)
@@ -83,7 +83,7 @@ class DhyanaWidget : AppWidgetProvider() {
             R.id.w_p6, R.id.w_p7, R.id.w_p8, R.id.w_p9, R.id.w_p10,
         )
 
-        /** New session length after a âˆ’ / + tap. [op] is a fine step (Â±1, Â±5) or [OP_DOWN] / [OP_UP]. */
+        /** New session length after a − / + tap. [op] is a fine step (±1, ±5) or [OP_DOWN] / [OP_UP]. */
         private fun adjust(m: Int, op: Int): Int = when (op) {
             OP_UP -> STEPS.firstOrNull { it > m } ?: 180
             OP_DOWN -> STEPS.lastOrNull { it < m } ?: 1
@@ -126,7 +126,7 @@ class DhyanaWidget : AppWidgetProvider() {
             scheduleRedraw(ctx)
         }
 
-        /** Android 8â€“11: pick the layout from the widget's portrait size. */
+        /** Android 8–11: pick the layout from the widget's portrait size. */
         private fun sizeFor(o: Bundle): Size {
             val w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
             val h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 140)
@@ -167,8 +167,8 @@ class DhyanaWidget : AppWidgetProvider() {
             if (active.isEmpty()) {
                 v.setViewVisibility(R.id.w_idle, View.VISIBLE)
                 v.setViewVisibility(R.id.w_running, View.GONE)
-                v.setTextViewText(R.id.w_title, "à²§à³à²¯à²¾à²¨")
-                v.setTextViewText(R.id.w_info, if (size == Size.SMALL) "à²§à³à²¯à²¾à²¨" else statsLine(ctx))
+                v.setTextViewText(R.id.w_title, "Dhyana")
+                v.setTextViewText(R.id.w_info, if (size == Size.SMALL) "Dhyana" else statsLine(ctx))
 
                 // the chosen time; tap it to set an exact time in the app
                 v.setTextViewText(R.id.w_time, minutesText(st.durationMin))
@@ -206,7 +206,7 @@ class DhyanaWidget : AppWidgetProvider() {
 
             v.setViewVisibility(R.id.w_idle, View.GONE)
             v.setViewVisibility(R.id.w_running, View.VISIBLE)
-            v.setTextViewText(R.id.w_title, "ಧ್ಯಾನ")
+            v.setTextViewText(R.id.w_title, "Dhyana")
             val sorted = active.sortedBy { it.remaining(now) }
             val maxTiles = when (size) { Size.SMALL -> 2; Size.MEDIUM -> 4; Size.LARGE -> 6 }
             val shown = sorted.take(maxTiles)
@@ -336,9 +336,9 @@ class DhyanaWidget : AppWidgetProvider() {
             val s = Stats.load(ctx)
             val parts = buildList {
                 if (s.todayMin > 0) add("${s.todayMin} min today")
-                if (s.streak > 1) add("ðŸ”¥ ${s.streak} days")
+                if (s.streak > 1) add("🔥 ${s.streak} days")
             }
-            return if (parts.isEmpty()) "Set a time and sit" else parts.joinToString(" Â· ")
+            return if (parts.isEmpty()) "Set a time and sit" else parts.joinToString(" · ")
         }
 
         /** Starts a session of [minutes], or of the time set on the widget when null. */

@@ -1,0 +1,6 @@
+# Keep Kannada text and symbols (ಧ್ಯಾನ, −, ·, 🔥) readable: save every file as plain UTF-8.
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true

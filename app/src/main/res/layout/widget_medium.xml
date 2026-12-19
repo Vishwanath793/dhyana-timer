@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <!-- About 4x2: header, time setter with Begin, quick times. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -40,7 +40,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="8dp"
-                android:text="à²§à³à²¯à²¾à²¨"
+                android:text="Dhyana"
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
@@ -77,7 +77,7 @@
                     android:id="@+id/w_minus"
                     style="@style/WidgetRound"
                     android:contentDescription="Less time"
-                    android:text="âˆ’" />
+                    android:text="-" />
 
                 <TextView
                     android:id="@+id/w_time"
